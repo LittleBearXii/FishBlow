@@ -17,6 +17,7 @@ export interface FishEntity {
   idleTimer: number;
   idleTimeout: number;
   eatCount: number;
+  killCount: number;
   creatureType: CreatureType;
   // Multiplayer fields (undefined for single-player AI fish)
   playerId?: string;

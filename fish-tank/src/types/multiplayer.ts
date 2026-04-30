@@ -33,6 +33,11 @@ export interface FishDiedData {
   playerId: string;
 }
 
+export interface ChatMessageData {
+  playerId: string;
+  message: string;
+}
+
 export interface LocalPlayer {
   id: string;
   name: string;

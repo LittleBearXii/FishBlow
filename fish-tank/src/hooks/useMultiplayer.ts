@@ -1,7 +1,7 @@
 // fish-tank/src/hooks/useMultiplayer.ts
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { RemotePlayer, FishPositionData, FoodDropData, FoodEatenData, FishDiedData, LocalPlayer } from '../types/multiplayer';
+import type { RemotePlayer, FishPositionData, FoodDropData, FoodEatenData, FishDiedData, LocalPlayer, ChatMessageData } from '../types/multiplayer';
 
 interface UseMultiplayerOptions {
   roomId: string | null;
@@ -13,6 +13,7 @@ interface UseMultiplayerOptions {
   onFoodEaten: (data: FoodEatenData) => void;
   onFishPosition: (data: FishPositionData) => void;
   onFishDied: (data: FishDiedData) => void;
+  onChatMessage: (data: ChatMessageData) => void;
 }
 
 export interface MultiplayerEmitters {
@@ -20,6 +21,7 @@ export interface MultiplayerEmitters {
   emitFoodDrop: (foodId: string, x: number, y: number, ownerColor: string) => void;
   emitFoodEaten: (foodId: string, eaterId: string, ownerId: string) => void;
   emitFishDied: (playerId: string) => void;
+  emitChatMessage: (message: string) => void;
 }
 
 export function useMultiplayer(options: UseMultiplayerOptions): { isConnected: boolean } & MultiplayerEmitters {
@@ -51,6 +53,7 @@ export function useMultiplayer(options: UseMultiplayerOptions): { isConnected: b
     socket.on('food:eaten', (d: FoodEatenData) => optsRef.current.onFoodEaten(d));
     socket.on('fish:position', (d: FishPositionData) => optsRef.current.onFishPosition(d));
     socket.on('fish:died', (d: FishDiedData) => optsRef.current.onFishDied(d));
+    socket.on('chat:message', (d: ChatMessageData) => optsRef.current.onChatMessage(d));
 
     return () => { socket.disconnect(); socketRef.current = null; };
   }, [options.roomId, options.localPlayer?.id]);
@@ -75,5 +78,11 @@ export function useMultiplayer(options: UseMultiplayerOptions): { isConnected: b
     socketRef.current?.emit('fish:died', { playerId });
   }, []);
 
-  return { isConnected, emitPosition, emitFoodDrop, emitFoodEaten, emitFishDied };
+  const emitChatMessage = useCallback((message: string) => {
+    const lp = optsRef.current.localPlayer;
+    if (!socketRef.current || !lp) return;
+    socketRef.current.emit('chat:message', { playerId: lp.id, message });
+  }, []);
+
+  return { isConnected, emitPosition, emitFoodDrop, emitFoodEaten, emitFishDied, emitChatMessage };
 }

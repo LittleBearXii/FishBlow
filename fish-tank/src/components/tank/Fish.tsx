@@ -11,9 +11,14 @@ interface FishProps {
   entity: FishEntity;
   onKill: (id: string) => void;
   onRef: (id: string, refs: FishDomRefs | null) => void;
+  // Pass these as props to trigger re-render when they change
+  playerName?: string;
+  playerColor?: string;
+  killCount?: number;
+  message?: string;
 }
 
-export const Fish = memo(({ entity, onKill, onRef }: FishProps) => {
+export const Fish = memo(({ entity, onKill, onRef, playerName, playerColor, message, killCount }: FishProps) => {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -50,22 +55,71 @@ export const Fish = memo(({ entity, onKill, onRef }: FishProps) => {
   const w = sizes.w * 2 * entity.scale;
   const h = sizes.h * 2 * entity.scale;
 
+  const displayName = playerName ?? entity.playerName;
+  const displayColor = playerColor ?? entity.playerColor;
+  const displayKillCount = killCount ?? entity.killCount;
+
   return (
     <button
       ref={setButtonRef}
       type="button"
       onClick={handleClick}
       className="absolute cursor-pointer border-0 bg-transparent p-0"
-      style={{ left: x - w / 2, top: y - h / 2, width: w, height: h, transformOrigin: 'center center' }}
-      aria-label={entity.playerName ?? 'fish'}
+      style={{
+        left: x - w / 2,
+        top: y - h / 2,
+        width: w,
+        height: h,
+        transformOrigin: 'center center',
+      }}
+      aria-label={displayName ?? 'fish'}
     >
+      {message && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: h + 10,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: 'white',
+            color: '#333',
+            padding: '4px 10px',
+            borderRadius: '12px',
+            fontSize: '12px',
+            fontWeight: 'bold',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+            whiteSpace: 'nowrap',
+            zIndex: 100,
+          }}
+        >
+          {message}
+          {/* Bubble tail */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '-6px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '0',
+              height: '0',
+              borderLeft: '6px solid transparent',
+              borderRight: '6px solid transparent',
+              borderTop: '6px solid white',
+            }}
+          />
+        </div>
+      )}
       <canvas
         ref={setCanvasRef}
         width={w}
         height={h}
-        style={{ display: 'block', imageRendering: 'pixelated' }}
+        style={{
+          display: 'block',
+          imageRendering: 'pixelated',
+          transform: `scaleX(${entity.facing === 'left' ? -1 : 1})`,
+        }}
       />
-      {entity.playerName && (
+      {displayName && (
         <div
           style={{
             position: 'absolute',
@@ -74,14 +128,14 @@ export const Fish = memo(({ entity, onKill, onRef }: FishProps) => {
             transform: 'translateX(-50%)',
             whiteSpace: 'nowrap',
             fontSize: 10,
-            color: entity.playerColor ?? '#fff',
+            color: displayColor ?? '#fff',
             background: 'rgba(0,0,0,0.5)',
             borderRadius: 3,
             padding: '1px 4px',
             pointerEvents: 'none',
           }}
         >
-          {entity.playerName}
+          {displayName} {displayKillCount > 0 && `(${displayKillCount})`}
         </div>
       )}
     </button>

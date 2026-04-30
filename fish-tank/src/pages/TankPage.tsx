@@ -37,7 +37,7 @@ export const TankPage = () => {
     <div className="relative h-screen w-screen">
       <FishTank localPlayer={player} roomId={roomId} />
       {tankUrl && (
-        <div className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2 text-xs text-white/70 backdrop-blur-sm">
+        <div className="absolute bottom-4 right-4 flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2 text-xs text-white/70 backdrop-blur-sm">
           <span className="font-mono">{tankUrl}</span>
           <button
             onClick={() => navigator.clipboard.writeText(tankUrl)}

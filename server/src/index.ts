@@ -9,6 +9,7 @@ interface PositionPayload { playerId: string; x: number; y: number; flipX: boole
 interface FoodDropPayload { foodId: string; x: number; y: number; ownerId: string; ownerColor: string }
 interface FoodEatenPayload { foodId: string; eaterId: string; ownerId: string }
 interface FishDiedPayload { playerId: string }
+interface ChatMessagePayload { playerId: string; message: string }
 
 const store = createRoomStore();
 const httpServer = createServer();
@@ -42,6 +43,10 @@ io.on('connection', (socket) => {
 
   socket.on('fish:died', (data: FishDiedPayload) => {
     if (currentRoom) io.to(currentRoom).emit('fish:died', data);
+  });
+
+  socket.on('chat:message', (data: ChatMessagePayload) => {
+    if (currentRoom) socket.to(currentRoom).emit('chat:message', data);
   });
 
   socket.on('disconnect', () => {
