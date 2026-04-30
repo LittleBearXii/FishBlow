@@ -56,13 +56,15 @@ export function useMultiplayer(options: UseMultiplayerOptions): { isConnected: b
   }, [options.roomId, options.localPlayer?.id]);
 
   const emitPosition = (x: number, y: number, flipX: boolean, state: string) => {
-    if (!socketRef.current || !options.localPlayer) return;
-    socketRef.current.emit('fish:position', { playerId: options.localPlayer.id, x, y, flipX, state });
+    const lp = optsRef.current.localPlayer;
+    if (!socketRef.current || !lp) return;
+    socketRef.current.emit('fish:position', { playerId: lp.id, x, y, flipX, state });
   };
 
   const emitFoodDrop = (foodId: string, x: number, y: number, ownerColor: string) => {
-    if (!socketRef.current || !options.localPlayer) return;
-    socketRef.current.emit('food:drop', { foodId, x, y, ownerId: options.localPlayer.id, ownerColor });
+    const lp = optsRef.current.localPlayer;
+    if (!socketRef.current || !lp) return;
+    socketRef.current.emit('food:drop', { foodId, x, y, ownerId: lp.id, ownerColor });
   };
 
   const emitFoodEaten = (foodId: string, eaterId: string, ownerId: string) => {
