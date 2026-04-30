@@ -3,7 +3,8 @@ export const DEFAULT_SIZE_LEVEL = 3;
 export const SIZE_LEVEL_COUNT = SIZE_LEVELS.length;
 
 export function scaleForLevel(level: number): number {
-  return SIZE_LEVELS[level - 1];
+  const clamped = Math.max(1, Math.min(level, SIZE_LEVEL_COUNT));
+  return SIZE_LEVELS[clamped - 1];
 }
 
 export function growLevel(current: number): number {
@@ -11,5 +12,5 @@ export function growLevel(current: number): number {
 }
 
 export function shrinkLevel(current: number): number {
-  return current - 1; // 0 signals death to caller
+  return Math.max(0, current - 1); // 0 signals death to caller
 }
