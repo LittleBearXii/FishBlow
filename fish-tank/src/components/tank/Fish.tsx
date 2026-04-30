@@ -57,7 +57,7 @@ export const Fish = memo(({ entity, onKill, onRef }: FishProps) => {
       onClick={handleClick}
       className="absolute cursor-pointer border-0 bg-transparent p-0"
       style={{ left: x - w / 2, top: y - h / 2, width: w, height: h, transformOrigin: 'center center' }}
-      aria-label="fish"
+      aria-label={entity.playerName ?? 'fish'}
     >
       <canvas
         ref={setCanvasRef}
@@ -65,6 +65,25 @@ export const Fish = memo(({ entity, onKill, onRef }: FishProps) => {
         height={h}
         style={{ display: 'block', imageRendering: 'pixelated' }}
       />
+      {entity.playerName && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: -16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            whiteSpace: 'nowrap',
+            fontSize: 10,
+            color: entity.playerColor ?? '#fff',
+            background: 'rgba(0,0,0,0.5)',
+            borderRadius: 3,
+            padding: '1px 4px',
+            pointerEvents: 'none',
+          }}
+        >
+          {entity.playerName}
+        </div>
+      )}
     </button>
   );
 });
