@@ -225,7 +225,12 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       if (!fish) return;
       Matter.Body.setPosition(fish.body, { x: data.x, y: data.y });
       fish.facing = data.flipX ? 'left' : 'right';
-      if (fish.state !== 'die') fish.state = data.state as typeof fish.state;
+      if (fish.isDying) {
+        fish.isDying = false;
+        fish.frameIndex = 0;
+        (fish.body as Matter.Body & { isSensor: boolean }).isSensor = false;
+      }
+      fish.state = data.state as typeof fish.state;
     },
     onFishDied: (data: FishDiedData) => {
       const fish = fishesRef.current.find((f) => f.playerId === data.playerId);
@@ -261,7 +266,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
           fish.frameTimer = 0;
           (fish.body as Matter.Body & { isSensor: boolean }).isSensor = true;
           Matter.Body.setVelocity(fish.body, { x: fish.body.velocity.x * 0.3, y: -1 });
-          emitFishDied(eaterId);
+          if (fish.isLocal !== false) emitFishDied(eaterId);
         }
       } else {
         fish.sizeLevel = newLevel;
