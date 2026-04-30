@@ -16,10 +16,10 @@ export interface TankConfig {
 }
 
 export const DEFAULT_CONFIG: TankConfig = {
-  goldFishCount: 8,
-  whaleCount: 2,
+  goldFishCount: 0,
+  whaleCount: 0,
   showGoldFish: true,
-  showWhale: true,
+  showWhale: false,
   foodPerClick: 1,
   eatToGrow: 5,
   baseSpeed: 1.2,

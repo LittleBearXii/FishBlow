@@ -1,5 +1,5 @@
 // fish-tank/src/hooks/useMultiplayer.ts
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { RemotePlayer, FishPositionData, FoodDropData, FoodEatenData, FishDiedData, LocalPlayer } from '../types/multiplayer';
 
@@ -55,25 +55,25 @@ export function useMultiplayer(options: UseMultiplayerOptions): { isConnected: b
     return () => { socket.disconnect(); socketRef.current = null; };
   }, [options.roomId, options.localPlayer?.id]);
 
-  const emitPosition = (x: number, y: number, flipX: boolean, state: string) => {
+  const emitPosition = useCallback((x: number, y: number, flipX: boolean, state: string) => {
     const lp = optsRef.current.localPlayer;
     if (!socketRef.current || !lp) return;
     socketRef.current.emit('fish:position', { playerId: lp.id, x, y, flipX, state });
-  };
+  }, []);
 
-  const emitFoodDrop = (foodId: string, x: number, y: number, ownerColor: string) => {
+  const emitFoodDrop = useCallback((foodId: string, x: number, y: number, ownerColor: string) => {
     const lp = optsRef.current.localPlayer;
     if (!socketRef.current || !lp) return;
     socketRef.current.emit('food:drop', { foodId, x, y, ownerId: lp.id, ownerColor });
-  };
+  }, []);
 
-  const emitFoodEaten = (foodId: string, eaterId: string, ownerId: string) => {
+  const emitFoodEaten = useCallback((foodId: string, eaterId: string, ownerId: string) => {
     socketRef.current?.emit('food:eaten', { foodId, eaterId, ownerId });
-  };
+  }, []);
 
-  const emitFishDied = (playerId: string) => {
+  const emitFishDied = useCallback((playerId: string) => {
     socketRef.current?.emit('fish:died', { playerId });
-  };
+  }, []);
 
   return { isConnected, emitPosition, emitFoodDrop, emitFoodEaten, emitFishDied };
 }

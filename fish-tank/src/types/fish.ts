@@ -24,4 +24,5 @@ export interface FishEntity {
   playerColor?: string;
   isLocal?: boolean;
   sizeLevel?: number;
+  networkTarget?: { x: number; y: number };
 }

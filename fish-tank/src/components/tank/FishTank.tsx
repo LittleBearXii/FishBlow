@@ -52,7 +52,8 @@ const spawnRemoteFish = (
   world: Matter.World,
   player: RemotePlayer,
   width: number,
-  height: number
+  height: number,
+  spriteScale: number
 ): FishEntity => {
   const x = randomBetween(60, width - 60);
   const y = randomBetween(60, height - 60);
@@ -64,7 +65,7 @@ const spawnRemoteFish = (
     density: 0.001,
   });
   Matter.World.add(world, body);
-  const scale = scaleForLevel(DEFAULT_SIZE_LEVEL);
+  const scale = spriteScale * scaleForLevel(DEFAULT_SIZE_LEVEL);
   return {
     id: `player-${player.playerId}`,
     body,
@@ -177,7 +178,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       const world = worldRef.current;
       if (!world) return;
       const { width, height } = sizeRef.current;
-      const newFish = players.map((p) => spawnRemoteFish(world, p, width, height));
+      const newFish = players.map((p) => spawnRemoteFish(world, p, width, height, configRef.current.spriteScale));
       fishesRef.current = [...fishesRef.current, ...newFish];
       setFishIds(fishesRef.current.map((f) => f.id));
     },
@@ -185,7 +186,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       const world = worldRef.current;
       if (!world) return;
       const { width, height } = sizeRef.current;
-      const fish = spawnRemoteFish(world, player, width, height);
+      const fish = spawnRemoteFish(world, player, width, height, configRef.current.spriteScale);
       fishesRef.current = [...fishesRef.current, fish];
       setFishIds(fishesRef.current.map((f) => f.id));
     },
@@ -221,7 +222,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
     onFishPosition: (data: FishPositionData) => {
       const fish = fishesRef.current.find((f) => f.playerId === data.playerId);
       if (!fish) return;
-      Matter.Body.setPosition(fish.body, { x: data.x, y: data.y });
+      fish.networkTarget = { x: data.x, y: data.y };
       fish.facing = data.flipX ? 'left' : 'right';
       if (fish.isDying) {
         fish.isDying = false;
@@ -250,7 +251,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       const newLevel = growLevel(currentLevel);
       if (newLevel === currentLevel) return;
       fish.sizeLevel = newLevel;
-      const newScale = scaleForLevel(newLevel);
+      const newScale = configRef.current.spriteScale * scaleForLevel(newLevel);
       const factor = newScale / fish.scale;
       Matter.Body.scale(fish.body, factor, factor);
       fish.scale = newScale;
@@ -268,7 +269,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
         }
       } else {
         fish.sizeLevel = newLevel;
-        const newScale = scaleForLevel(newLevel);
+        const newScale = configRef.current.spriteScale * scaleForLevel(newLevel);
         const factor = newScale / fish.scale;
         Matter.Body.scale(fish.body, factor, factor);
         fish.scale = newScale;
@@ -327,7 +328,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
     // Spawn local player fish in multiplayer mode
     const lp = localPlayerRef.current;
     if (lp) {
-      const scale = scaleForLevel(DEFAULT_SIZE_LEVEL);
+      const scale = cfg.spriteScale * scaleForLevel(DEFAULT_SIZE_LEVEL);
       const lx = randomBetween(60, width - 60);
       const ly = randomBetween(60, height - 60);
       const body = createFishBody(lx, ly, scale, 'gold');
@@ -361,7 +362,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
         const lf = fishesRef.current.find((f) => f.playerId === pid);
         if (!lf) return;
         emitPosition(lf.body.position.x, lf.body.position.y, lf.facing === 'left', lf.state);
-      }, 100);
+      }, 50);
     }
 
     Matter.Events.on(engine, 'collisionStart', (event) => {
@@ -494,6 +495,12 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
             updateFishAI(fish, deltaMs, cfg, width, height, foodPositions);
             applySwimForce(fish, cfg);
           }
+        } else if (fish.networkTarget) {
+          // Lerp remote fish toward latest broadcast position (frame-rate independent)
+          const t = 1 - Math.pow(0.01, deltaMs / 1000);
+          const nx = fish.body.position.x + (fish.networkTarget.x - fish.body.position.x) * t;
+          const ny = fish.body.position.y + (fish.networkTarget.y - fish.body.position.y) * t;
+          Matter.Body.setPosition(fish.body, { x: nx, y: ny });
         }
 
         // Advance animation frame (all fish)
@@ -565,7 +572,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
                 const w = worldRef.current;
                 const { width: w2, height: h2 } = sizeRef.current;
                 if (!w) return;
-                const sc = scaleForLevel(DEFAULT_SIZE_LEVEL);
+                const sc = configRef.current.spriteScale * scaleForLevel(DEFAULT_SIZE_LEVEL);
                 const nx = randomBetween(60, w2 - 60);
                 const ny = randomBetween(60, h2 - 60);
                 const rb = createFishBody(nx, ny, sc, 'gold');
