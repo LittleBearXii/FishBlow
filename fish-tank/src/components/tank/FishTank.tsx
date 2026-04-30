@@ -17,8 +17,6 @@ import { useMultiplayer } from '../../hooks/useMultiplayer';
 import { scaleForLevel, growLevel, shrinkLevel, DEFAULT_SIZE_LEVEL } from '../../utils/sizeLevels';
 import type { LocalPlayer, RemotePlayer, FoodDropData, FoodEatenData, FishPositionData, FishDiedData } from '../../types/multiplayer';
 
-let _idCounter = 0;
-const genId = () => `fish-${_idCounter++}`;
 const generateId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 
 const spawnFish = (
@@ -33,7 +31,7 @@ const spawnFish = (
   const body = createFishBody(x, y, scale, creatureType);
   Matter.World.add(world, body);
   return {
-    id: genId(),
+    id: generateId(),
     body,
     state: 'idle',
     frameIndex: 0,
@@ -199,7 +197,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       setFishIds(fishesRef.current.map((f) => f.id));
     },
     onFoodDrop: (data: FoodDropData) => {
-      if (data.ownerId === localPlayer?.id) return;
+      if (data.ownerId === localPlayerRef.current?.id) return;
       const world = worldRef.current;
       const el = containerRef.current;
       if (!world || !el) return;
@@ -214,7 +212,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
         Matter.World.remove(world, entry.body);
         foodRef.current.delete(data.foodId);
       }
-      if (data.eaterId === localPlayer?.id) return;
+      if (data.eaterId === localPlayerRef.current?.id) return;
       const eater = fishesRef.current.find((f) => f.playerId === data.eaterId);
       if (!eater || eater.sizeLevel === undefined) return;
       const isOwnFood = data.ownerId === data.eaterId;
@@ -327,14 +325,15 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
     setFishIds(initialFishes.map((f) => f.id));
 
     // Spawn local player fish in multiplayer mode
-    if (localPlayer) {
+    const lp = localPlayerRef.current;
+    if (lp) {
       const scale = scaleForLevel(DEFAULT_SIZE_LEVEL);
       const lx = randomBetween(60, width - 60);
       const ly = randomBetween(60, height - 60);
       const body = createFishBody(lx, ly, scale, 'gold');
       Matter.World.add(world, body);
       const localFish: FishEntity = {
-        id: `player-${localPlayer.id}`,
+        id: `player-${lp.id}`,
         body,
         state: 'idle',
         frameIndex: 0,
@@ -348,19 +347,18 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
         idleTimeout: randomBetween(IDLE_TO_SWIM_MIN_MS, IDLE_TO_SWIM_MAX_MS),
         eatCount: 0,
         creatureType: 'gold',
-        playerId: localPlayer.id,
-        playerName: localPlayer.name,
-        playerColor: localPlayer.color,
+        playerId: lp.id,
+        playerName: lp.name,
+        playerColor: lp.color,
         isLocal: true,
         sizeLevel: DEFAULT_SIZE_LEVEL,
       };
       fishesRef.current = [...fishesRef.current, localFish];
       setFishIds(fishesRef.current.map((f) => f.id));
-    }
 
-    if (localPlayer) {
       positionIntervalRef.current = setInterval(() => {
-        const lf = fishesRef.current.find((f) => f.playerId === localPlayer.id);
+        const pid = localPlayerRef.current?.id;
+        const lf = fishesRef.current.find((f) => f.playerId === pid);
         if (!lf) return;
         emitPosition(lf.body.position.x, lf.body.position.y, lf.facing === 'left', lf.state);
       }, 100);
@@ -418,14 +416,14 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       Matter.World.clear(world, false);
       if (positionIntervalRef.current) clearInterval(positionIntervalRef.current);
     };
-  }, [removeFood, applyFishSizeChange, emitFoodEaten, emitPosition, roomId, localPlayer]);
+  }, [removeFood, applyFishSizeChange, emitFoodEaten, emitPosition, roomId, localPlayer?.id]);
 
   // Sync gold fish count from config
   useEffect(() => {
     const world = worldRef.current;
     if (!world) return;
     const { width, height } = sizeRef.current;
-    const current = fishesRef.current.filter((f) => !f.isDying && f.creatureType === 'gold');
+    const current = fishesRef.current.filter((f) => !f.isDying && f.creatureType === 'gold' && !f.playerId);
     const diff = config.goldFishCount - current.length;
 
     if (diff > 0) {
@@ -554,13 +552,16 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
       }
 
       if (toRemove.length > 0) {
-        const world = worldRef.current!;
+        const world = worldRef.current;
+        if (!world) { rafRef.current = requestAnimationFrame(loop); return; }
         fishesRef.current = fishes.filter((f) => {
           if (toRemove.includes(f.id)) {
             Matter.World.remove(world, f.body);
             // Respawn local player fish after 3s
-            if (f.isLocal && f.playerId && localPlayer) {
+            if (f.isLocal && f.playerId) {
               setTimeout(() => {
+                const respawnLp = localPlayerRef.current;
+                if (!respawnLp) return;
                 const w = worldRef.current;
                 const { width: w2, height: h2 } = sizeRef.current;
                 if (!w) return;
@@ -570,7 +571,7 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
                 const rb = createFishBody(nx, ny, sc, 'gold');
                 Matter.World.add(w, rb);
                 const respawnedFish: FishEntity = {
-                  id: `player-${localPlayer.id}`,
+                  id: `player-${respawnLp.id}`,
                   body: rb,
                   state: 'idle',
                   frameIndex: 0,
@@ -584,9 +585,9 @@ export const FishTank = ({ localPlayer, roomId }: FishTankProps) => {
                   idleTimeout: randomBetween(IDLE_TO_SWIM_MIN_MS, IDLE_TO_SWIM_MAX_MS),
                   eatCount: 0,
                   creatureType: 'gold',
-                  playerId: localPlayer.id,
-                  playerName: localPlayer.name,
-                  playerColor: localPlayer.color,
+                  playerId: respawnLp.id,
+                  playerName: respawnLp.name,
+                  playerColor: respawnLp.color,
                   isLocal: true,
                   sizeLevel: DEFAULT_SIZE_LEVEL,
                 };

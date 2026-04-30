@@ -18,7 +18,9 @@ export const TankPage = () => {
       navigate(`/tank/${roomId}/join`, { replace: true });
       return;
     }
-    preloadSprites().then(() => setReady(true));
+    let cancelled = false;
+    preloadSprites().then(() => { if (!cancelled) setReady(true); });
+    return () => { cancelled = true; };
   }, [roomId, player, navigate]);
 
   const tankUrl = roomId ? `${window.location.origin}/tank/${roomId}` : null;
